@@ -132,4 +132,49 @@ class TeacherController extends Controller
             'attendance_stats' => $attendanceStats,
         ]);
     }
+
+    // Get comprehensive class statistics for teacher dashboard
+    public function getTeacherDashboardStats(Request $request)
+    {
+        $teacher = $request->user();
+        
+        // Get all classes assigned to this teacher
+        $classes = $teacher->classes()->withCount('students')->get();
+        
+        $classStats = [];
+        
+        foreach ($classes as $class) {
+            $totalStudents = $class->students_count;
+            
+            // Get recent attendance data (last 30 days)
+            $recentAttendance = Attendance::where('class_id', $class->id)
+                ->where('date', '>=', Carbon::now()->subDays(30))
+                ->select(
+                    DB::raw('COUNT(DISTINCT date) as total_days'),
+                    DB::raw('SUM(CASE WHEN status = "present" THEN 1 ELSE 0 END) as total_present'),
+                    DB::raw('COUNT(*) as total_records')
+                )
+                ->first();
+            
+            $attendancePercentage = 0;
+            if ($recentAttendance && $recentAttendance->total_days > 0 && $totalStudents > 0) {
+                $expectedTotal = $totalStudents * $recentAttendance->total_days;
+                $attendancePercentage = round(($recentAttendance->total_present / $expectedTotal) * 100, 1);
+            }
+            
+            $classStats[] = [
+                'id' => $class->id,
+                'name' => $class->name,
+                'department' => $class->department,
+                'level' => $class->level,
+                'student_count' => $totalStudents,
+                'attendance_percentage' => $attendancePercentage,
+                'total_days' => $recentAttendance ? $recentAttendance->total_days : 0
+            ];
+        }
+        
+        return response()->json([
+            'class_stats' => $classStats
+        ]);
+    }
 }

@@ -20,6 +20,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/admin/teachers', [AdminController::class, 'createTeacher']);
         Route::get('/admin/teachers', [AdminController::class, 'getTeachers']);
         Route::post('/admin/classes', [AdminController::class, 'createClass']);
+        Route::post('/admin/classes-with-teacher', [AdminController::class, 'createClassWithTeacher']);
         Route::get('/admin/classes', [AdminController::class, 'getClasses']);
         Route::post('/admin/assign-teacher', [AdminController::class, 'assignTeacher']);
         Route::post('/admin/students', [AdminController::class, 'createStudent']);
@@ -34,4 +35,5 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/teacher/attendance', [TeacherController::class, 'submitAttendance']);
     Route::get('/teacher/classes/{classId}/attendance', [TeacherController::class, 'getAttendance']);
     Route::get('/teacher/classes/{classId}/stats', [TeacherController::class, 'getClassStats']);
+    Route::get('/teacher/dashboard-stats', [TeacherController::class, 'getTeacherDashboardStats']);
 });

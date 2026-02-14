@@ -69,10 +69,12 @@ The API will be available at: `http://127.0.0.1:8000`
 ## API Endpoints
 
 ### Authentication
-- `POST /api/register` - Register a new user
+- `POST /api/register` - Register a new user (restricted to teacher role only)
 - `POST /api/login` - Login
 - `POST /api/logout` - Logout (requires auth)
 - `GET /api/user` - Get current user (requires auth)
+
+**Note**: Registration is limited to teacher role. Admin accounts must be created by existing admin users through the admin panel.
 
 ### Admin Endpoints (requires admin role)
 - `POST /api/admin/teachers` - Create a teacher

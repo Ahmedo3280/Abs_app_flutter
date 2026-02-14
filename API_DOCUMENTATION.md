@@ -14,7 +14,7 @@ Authorization: Bearer YOUR_TOKEN_HERE
 ## 1. Authentication Endpoints
 
 ### 1.1 Register
-Create a new user account.
+Create a new user account. Only teacher role is allowed during registration. Admin accounts must be created by other admins.
 
 **Endpoint:** `POST /register`
 

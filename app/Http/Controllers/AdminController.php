@@ -16,6 +16,14 @@ class AdminController extends Controller
     // Create a new teacher
     public function createTeacher(Request $request)
     {
+        // Verify that the authenticated user is an admin
+        $admin = $request->user();
+        if (!$admin || $admin->role !== 'admin') {
+            return response()->json([
+                'message' => 'Unauthorized. Admin access required.',
+            ], 403);
+        }
+        
         $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email',
@@ -36,8 +44,16 @@ class AdminController extends Controller
     }
 
     // Get all teachers
-    public function getTeachers()
+    public function getTeachers(Request $request)
     {
+        // Verify that the authenticated user is an admin
+        $admin = $request->user();
+        if (!$admin || $admin->role !== 'admin') {
+            return response()->json([
+                'message' => 'Unauthorized. Admin access required.',
+            ], 403);
+        }
+        
         $teachers = User::where('role', 'teacher')->get();
         return response()->json(['teachers' => $teachers]);
     }
@@ -45,6 +61,14 @@ class AdminController extends Controller
     // Create a new class
     public function createClass(Request $request)
     {
+        // Verify that the authenticated user is an admin
+        $admin = $request->user();
+        if (!$admin || $admin->role !== 'admin') {
+            return response()->json([
+                'message' => 'Unauthorized. Admin access required.',
+            ], 403);
+        }
+        
         $request->validate([
             'name' => 'required|string|max:255',
             'department' => 'nullable|string|max:255',
@@ -64,15 +88,72 @@ class AdminController extends Controller
     }
 
     // Get all classes
-    public function getClasses()
+    public function getClasses(Request $request)
     {
+        // Verify that the authenticated user is an admin
+        $admin = $request->user();
+        if (!$admin || $admin->role !== 'admin') {
+            return response()->json([
+                'message' => 'Unauthorized. Admin access required.',
+            ], 403);
+        }
+        
         $classes = Classes::withCount('students')->with('teachers')->get();
         return response()->json(['classes' => $classes]);
+    }
+
+    // Create a new class with teacher assignment
+    public function createClassWithTeacher(Request $request)
+    {
+        // Verify that the authenticated user is an admin
+        $admin = $request->user();
+        if (!$admin || $admin->role !== 'admin') {
+            return response()->json([
+                'message' => 'Unauthorized. Admin access required.',
+            ], 403);
+        }
+        
+        $request->validate([
+            'name' => 'required|string|max:255',
+            'department' => 'nullable|string|max:255',
+            'level' => 'nullable|string|max:255',
+            'teacher_id' => 'required|exists:users,id',
+        ]);
+
+        $teacher = User::findOrFail($request->teacher_id);
+        
+        if ($teacher->role !== 'teacher') {
+            return response()->json([
+                'message' => 'User is not a teacher',
+            ], 400);
+        }
+
+        $class = Classes::create([
+            'name' => $request->name,
+            'department' => $request->department,
+            'level' => $request->level,
+        ]);
+
+        // Assign teacher to class
+        $teacher->classes()->attach($class->id);
+
+        return response()->json([
+            'message' => 'Class created and teacher assigned successfully',
+            'class' => $class->load('teachers'),
+        ], 201);
     }
 
     // Assign teacher to class
     public function assignTeacher(Request $request)
     {
+        // Verify that the authenticated user is an admin
+        $admin = $request->user();
+        if (!$admin || $admin->role !== 'admin') {
+            return response()->json([
+                'message' => 'Unauthorized. Admin access required.',
+            ], 403);
+        }
+        
         $request->validate([
             'teacher_id' => 'required|exists:users,id',
             'class_id' => 'required|exists:classes,id',
@@ -96,6 +177,14 @@ class AdminController extends Controller
     // Create student
     public function createStudent(Request $request)
     {
+        // Verify that the authenticated user is an admin
+        $admin = $request->user();
+        if (!$admin || $admin->role !== 'admin') {
+            return response()->json([
+                'message' => 'Unauthorized. Admin access required.',
+            ], 403);
+        }
+        
         $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'nullable|email|unique:students,email',
@@ -115,15 +204,48 @@ class AdminController extends Controller
     }
 
     // Get all students
-    public function getStudents()
+    public function getStudents(Request $request)
     {
+        // Verify that the authenticated user is an admin
+        $admin = $request->user();
+        if (!$admin || $admin->role !== 'admin') {
+            return response()->json([
+                'message' => 'Unauthorized. Admin access required.',
+            ], 403);
+        }
+        
         $students = Student::with('class')->get();
-        return response()->json(['students' => $students]);
+        
+        // Group students by class
+        $groupedStudents = [];
+        foreach ($students as $student) {
+            $classId = $student->class_id;
+            if (!isset($groupedStudents[$classId])) {
+                $groupedStudents[$classId] = [
+                    'class' => $student->class,
+                    'students' => []
+                ];
+            }
+            $groupedStudents[$classId]['students'][] = $student;
+        }
+        
+        return response()->json([
+            'students' => $students,
+            'grouped_students' => array_values($groupedStudents)
+        ]);
     }
 
     // Get overall statistics
-    public function getStatistics()
+    public function getStatistics(Request $request)
     {
+        // Verify that the authenticated user is an admin
+        $admin = $request->user();
+        if (!$admin || $admin->role !== 'admin') {
+            return response()->json([
+                'message' => 'Unauthorized. Admin access required.',
+            ], 403);
+        }
+        
         $totalTeachers = User::where('role', 'teacher')->count();
         $totalClasses = Classes::count();
         $totalStudents = Student::count();
@@ -148,6 +270,14 @@ class AdminController extends Controller
     // Get attendance report for a specific date range
     public function getAttendanceReport(Request $request)
     {
+        // Verify that the authenticated user is an admin
+        $admin = $request->user();
+        if (!$admin || $admin->role !== 'admin') {
+            return response()->json([
+                'message' => 'Unauthorized. Admin access required.',
+            ], 403);
+        }
+        
         $request->validate([
             'start_date' => 'required|date',
             'end_date' => 'required|date|after_or_equal:start_date',
